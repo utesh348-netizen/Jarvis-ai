@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050816">
+<title>JARVIS AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #10234b, #050816 65%);
+    color: #eaf6ff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.app {
+    width: 100%;
+    max-width: 430px;
+    text-align: center;
+}
+
+h1 {
+    letter-spacing: 8px;
+    color: #53c8ff;
+    font-size: 34px;
+    text-shadow: 0 0 20px #168cff;
+}
+
+.subtitle {
+    color: #819bbd;
+    letter-spacing: 3px;
+    font-size: 11px;
+}
+
+.orb {
+    width: 190px;
+    height: 190px;
+    margin: 45px auto 25px;
+    border-radius: 50%;
+    border: 2px solid #38baff;
+    background: radial-gradient(circle, #174c83, #07152d 70%);
+    box-shadow: 0 0 25px #168cff, inset 0 0 30px #168cff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 65px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.orb.listening {
+    animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+    from { transform: scale(1); box-shadow: 0 0 20px #168cff; }
+    to { transform: scale(1.08); box-shadow: 0 0 55px #168cff; }
+}
+
+.status {
+    color: #53c8ff;
+    margin: 20px;
+    min-height: 22px;
+}
+
+.panel {
+    background: #0c1730;
+    border: 1px solid #183c63;
+    padding: 18px;
+    border-radius: 15px;
+    text-align: left;
+    min-height: 110px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    overflow-wrap: anywhere;
+}
+
+button {
+    border: 1px solid #38baff;
+    background: #102b50;
+    color: white;
+    padding: 13px 20px;
+    border-radius: 10px;
+    margin: 5px;
+    font-size: 14px;
+}
+
+button:active { background: #1765a5; }
+
+input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #38baff;
+    background: #081329;
+    color: white;
+    margin-bottom: 10px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<h1>JARVIS</h1>
+<div class="subtitle">PERSONAL AI ASSISTANT</div>
+
+<div class="orb" id="orb" onclick="startListening()">◉</div>
+
+<div class="status" id="status">SYSTEM ONLINE</div>
+
+<div class="panel">
+    <b>JARVIS:</b>
+    <div id="reply">Hello! I am JARVIS. Tap the blue orb and speak.</div>
+    <br>
+    <b>YOU:</b>
+    <div id="heard">Waiting for your command...</div>
+</div>
+
+<input id="command" placeholder="Type your command here...">
+
+<button onclick="sendText()">SEND</button>
+<button onclick="startListening()">🎙 SPEAK</button>
+<button onclick="stopListening()">STOP</button>
+
+</div>
+
+<script>
+const statusText = document.getElementById("status");
+const replyText = document.getElementById("reply");
+const heardText = document.getElementById("heard");
+const orb = document.getElementById("orb");
+const commandInput = document.getElementById("command");
+
+function speak(text) {
+    speechSynthesis.cancel();
+    replyText.textContent = text;
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-IN";
+    speech.rate = 1;
+    speechSynthesis.speak(speech);
+}
+
+function respond(command) {
+    command = command.toLowerCase().trim();
+    heardText.textContent = command;
+
+    if (command.includes("hello") || command === "hi") {
+        speak("Hello! How can I help you?");
+    }
+    else if (command.includes("time")) {
+        speak("The time is " +
+            new Date().toLocaleTimeString("en-IN"));
+    }
+    else if (command.includes("date") || command.includes("today")) {
+        speak("Today's date is " +
+            new Date().toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            }));
+    }
+    else if (command.includes("open google")) {
+        speak("Opening Google.");
+        window.open("https://www.google.com", "_blank");
+    }
+    else if (command.includes("open youtube")) {
+        speak("Opening YouTube.");
+        window.open("https://www.youtube.com", "_blank");
+    }
+    else if (command.startsWith("search for")) {
+        const query = command.replace("search for", "").trim();
+        speak("Searching for " + query);
+        window.open("https://www.google.com/search?q=" +
+            encodeURIComponent(query), "_blank");
+    }
+    else if (command.includes("who are you")) {
+        speak("I am JARVIS, your personal assistant.");
+    }
+    else if (command.includes("who am i")) {
+        speak("You are the person building me. I am ready to help you.");
+    }
+    else if (command.includes("stop")) {
+        stopListening();
+        speak("Voice recognition stopped.");
+    }
+    else {
+        speak("I heard you. Online AI intelligence will be connected in our next upgrade.");
+    }
+}
+
+function sendText() {
+    const command = commandInput.value.trim();
+    if (!command) return;
+    commandInput.value = "";
+    respond(command);
+}
+
+let recognition;
+
+const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+        statusText.textContent = "LISTENING...";
+        orb.classList.add("listening");
+    };
+
+    recognition.onresult = event => {
+        const command = event.results[0][0].transcript;
+        respond(command);
+    };
+
+    recognition.onerror = event => {
+        statusText.textContent = "MIC ERROR: " + event.error;
+        orb.classList.remove("listening");
+    };
+
+    recognition.onend = () => {
+        statusText.textContent = "SYSTEM ONLINE";
+        orb.classList.remove("listening");
+    };
+}
+
+function startListening() {
+    if (!recognition) {
+        statusText.textContent = "VOICE INPUT NOT SUPPORTED";
+        speak("Please try Chrome on your Android phone.");
+        return;
+    }
+
+    try {
+        recognition.start();
+    } catch (error) {
+        statusText.textContent = "PLEASE WAIT AND TRY AGAIN";
+    }
+}
+
+function stopListening() {
+    if (recognition) recognition.stop();
+    speechSynthesis.cancel();
+    orb.classList.remove("listening");
+    statusText.textContent = "SYSTEM ONLINE";
+}
+</script>
+</body>
+</html>
